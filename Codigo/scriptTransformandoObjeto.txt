@@ -1,0 +1,45 @@
+import bpy
+import numpy as np
+
+# ============================================================
+# 🔧 CONFIGURACIÓN
+# Cambia esto por el nombre del objeto en tu escena
+nombre_objeto = "OBJ1"
+
+# Matriz afín: A (3x3) y t (1x3)
+A = np.array([
+    [0.83626049,  0.7919321,  -0.26331208],
+    [1.34720574,  0.88613612,  1.02759428],
+    [-0.01657511, -0.38040732,  1.36406091]
+])
+
+t = np.array([-39.15543647, -252.65398429, 12.40949373])
+# ============================================================
+
+
+# Obtener el objeto
+obj = bpy.data.objects.get(nombre_objeto)
+if obj is None:
+    raise ValueError(f"No se encontró el objeto '{nombre_objeto}' en la escena.")
+
+# Asegurarse de que sea una malla
+if obj.type != 'MESH':
+    raise TypeError(f"El objeto '{nombre_objeto}' no es una malla.")
+
+# Aplicar transformaciones (si el objeto está escalado/rotado en modo objeto)
+bpy.ops.object.select_all(action='DESELECT')
+obj.select_set(True)
+bpy.context.view_layer.objects.active = obj
+bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+
+# Acceder a la malla
+mesh = obj.data
+
+# Convertir cada vértice a np.array, aplicar la transformación y actualizarlo
+for v in mesh.vertices:
+    co = np.array(v.co)             # coordenadas originales (x, y, z)
+    v.co = A @ co + t               # aplicar transformación afín
+
+# Actualizar la vista
+mesh.update()
+print(f"Transformación afín aplicada exitosamente a '{nombre_objeto}'.")
